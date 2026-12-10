@@ -61,6 +61,26 @@
     .preview-thumb .rm { position: absolute; top: 2px; left: 2px; background: rgba(200,0,0,.85); color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; cursor: pointer; line-height: 1; }
     .note-images { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .note-images img { max-width: 140px; max-height: 140px; border-radius: 6px; border: 1px solid var(--border); cursor: zoom-in; object-fit: cover; }
+
+    /* الملفات المرفقة */
+    .files-box { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .file-item { display: flex; align-items: center; gap: 8px; background: #fffaf0; border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+    .file-item .ficon { font-size: 18px; }
+    .file-item .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: left; }
+    .file-item .fopen { background: var(--primary); color: #fff; border: none; border-radius: 4px; padding: 4px 10px; cursor: pointer; font-weight: bold; }
+    .file-item .fopen:hover { opacity: .85; }
+    .file-item .frm { background: #fce4e4; color: #b00; border: 1px solid #e0a0a0; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+
+    /* Lightbox */
+    #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; align-items: center; justify-content: center; z-index: 5000; }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 94vw; max-height: 90vh; border-radius: 6px; box-shadow: 0 0 30px rgba(0,0,0,.8); }
+    #lightbox .lb-close { position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,.15); color: #fff; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 22px; cursor: pointer; }
+    #lightbox .lb-prev, #lightbox .lb-next { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.15); color: #fff; border: none; border-radius: 50%; width: 52px; height: 52px; font-size: 26px; cursor: pointer; }
+    #lightbox .lb-prev { left: 15px; }
+    #lightbox .lb-next { right: 15px; }
+    #lightbox .lb-prev:hover, #lightbox .lb-next:hover, #lightbox .lb-close:hover { background: rgba(255,255,255,.3); }
+    #lightbox .lb-counter { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(0,0,0,.5); padding: 6px 14px; border-radius: 20px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -71,9 +91,11 @@
 
     <div class="img-toolbar">
         <button type="button" class="img-btn" id="addImgBtn">📷 إضافة صورة</button>
-        <span id="imgCount" class="img-count">لا صور مرفقة</span>
+        <button type="button" class="img-btn" id="addFileBtn">📎 إرفاق ملف</button>
+        <span id="imgCount" class="img-count">لا مرفقات</span>
     </div>
     <input type="file" id="imgInput" accept="image/*" multiple hidden>
+    <input type="file" id="fileInput" multiple hidden>
 
     <div id="previewArea" class="preview-area"></div>
 
@@ -101,6 +123,15 @@
     <button onclick="window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})">⬇️</button>
 </div>
 
+<!-- Lightbox -->
+<div id="lightbox">
+    <button class="lb-close" id="lbClose">✕</button>
+    <button class="lb-prev" id="lbPrev">‹</button>
+    <img id="lbImg" src="" alt="عرض الصورة">
+    <button class="lb-next" id="lbNext">›</button>
+    <div class="lb-counter" id="lbCounter"></div>
+</div>
+
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -108,7 +139,8 @@
     const cfg = { apiKey: "AIzaSyBrXDy3FuN6YJlIYTWCD_TsfMvkmiWZiLo", authDomain: "hassanmedication.firebaseapp.com", projectId: "hassanmedication", storageBucket: "hassanmedication.firebasestorage.app", messagingSenderId: "1023452446639", appId: "1:1023452446639:web:dedf54f7ff5c4c93d9795a" };
     const db = getFirestore(initializeApp(cfg));
     let notes = [], search = '', editId = null;
-    let pendingImages = []; // صور بانتظار الحفظ
+    let pendingImages = [];   // صور بانتظار الحفظ (Base64)
+    let pendingFiles = [];    // ملفات بانتظار الحفظ (كائنات {name,type,data})
 
     const $ = id => document.getElementById(id);
 
@@ -132,7 +164,8 @@
                     timestamp: data.timestamp || 0,
                     isPinned: data.isPinned === true,
                     order: data.order || 0,
-                    images: Array.isArray(data.images) ? data.images : []
+                    images: Array.isArray(data.images) ? data.images : [],
+                    files: Array.isArray(data.files) ? data.files : []
                 });
             });
             
@@ -146,6 +179,19 @@
             console.error("خطأ في تحميل الملاحظات:", error);
             $('notesContainer').innerHTML = '<p style="color:red;text-align:center;">حدث خطأ في تحميل البيانات. يرجى تحديث الصفحة.</p>';
         }
+    }
+
+    function fileIcon(type, name) {
+        const n = (name || '').toLowerCase();
+        if (type === 'application/pdf' || n.endsWith('.pdf')) return '📕';
+        if (type.startsWith('image/')) return '🖼️';
+        if (type.includes('word') || n.endsWith('.doc') || n.endsWith('.docx')) return '📘';
+        if (type.includes('excel') || n.endsWith('.xls') || n.endsWith('.xlsx')) return '📗';
+        if (type.includes('zip') || n.endsWith('.zip') || n.endsWith('.rar')) return '🗜️';
+        if (type.startsWith('audio/')) return '🎵';
+        if (type.startsWith('video/')) return '🎬';
+        if (type.startsWith('text/')) return '📄';
+        return '📎';
     }
 
     function render() {
@@ -164,7 +210,19 @@
             if (n.images && n.images.length) {
                 imgsHtml = `<div class="note-images">` +
                     n.images.map((src, i) =>
-                        `<img src="${src}" onclick="window.viewImage('${n.id}',${i})" title="اضغط للتكبير" alt="صورة">`
+                        `<img src="${src}" onclick="window.openLightbox('${n.id}',${i})" title="اضغط للتكبير" alt="صورة">`
+                    ).join('') + `</div>`;
+            }
+
+            let filesHtml = '';
+            if (n.files && n.files.length) {
+                filesHtml = `<div class="files-box">` +
+                    n.files.map((fl, i) =>
+                        `<div class="file-item">
+                            <span class="ficon">${fileIcon(fl.type, fl.name)}</span>
+                            <span class="fname" title="${fl.name}">${fl.name}</span>
+                            <button class="fopen" onclick="window.openFile('${n.id}',${i})">فتح</button>
+                        </div>`
                     ).join('') + `</div>`;
             }
 
@@ -176,6 +234,7 @@
                 </div>
                 <div class="note-text">${n.text || '⚠️ (ملاحظة تالفة أو بدون نص)'}</div>
                 ${imgsHtml}
+                ${filesHtml}
                 <div class="btn-group">
                     <button class="action-btn" onclick="window.edit('${n.id}')">✏️ تعديل</button>
                     <button class="action-btn" onclick="window.pin('${n.id}', ${n.isPinned || false})">${n.isPinned ? '📌 إلغاء' : '📌 تثبيت'}</button>
@@ -204,21 +263,23 @@
 
     $('saveBtn').onclick = async () => {
         const t = $('noteInput').value.trim();
-        if(!t && pendingImages.length === 0) return;
+        if(!t && pendingImages.length === 0 && pendingFiles.length === 0) return;
         try {
             if(editId) {
                 await setDoc(doc(db, "notes", editId), {
-                    text: t, images: pendingImages, timestamp: Date.now()
+                    text: t, images: pendingImages, files: pendingFiles, timestamp: Date.now()
                 }, {merge: true});
                 editId = null; $('saveBtn').innerText = '💾 حفظ على السحابة';
             } else {
                 await setDoc(doc(collection(db, "notes")), {
                     text: t, title: '', timestamp: Date.now(),
-                    isPinned: false, order: Date.now(), images: pendingImages
+                    isPinned: false, order: Date.now(),
+                    images: pendingImages, files: pendingFiles
                 });
             }
             $('noteInput').value = '';
             pendingImages = [];
+            pendingFiles = [];
             renderPreview();
             load();
         } catch (e) {
@@ -249,6 +310,7 @@
         if(n) {
             $('noteInput').value = n.text; 
             pendingImages = Array.isArray(n.images) ? [...n.images] : [];
+            pendingFiles = Array.isArray(n.files) ? [...n.files] : [];
             renderPreview();
             editId = id; 
             $('saveBtn').innerText = '✏️ تحديث'; 
@@ -286,7 +348,8 @@
                         timestamp: n.timestamp || Date.now(), 
                         isPinned: n.isPinned === true, 
                         order: n.order || Date.now(),
-                        images: Array.isArray(n.images) ? n.images : []
+                        images: Array.isArray(n.images) ? n.images : [],
+                        files: Array.isArray(n.files) ? n.files : []
                     });
                 }
                 load();
@@ -295,9 +358,17 @@
         r.readAsText(f);
     };
 
-    /* ===== إدارة الصور ===== */
+    /* ===== ضغط الصور وتحويل WebP ===== */
 
-    function fileToCompressedDataURL(file, maxSide = 900, quality = 0.72) {
+    function canvasToBestFormat(canvas, quality) {
+        // جرّب WebP أولاً
+        const webp = canvas.toDataURL('image/webp', quality);
+        if (webp && webp.startsWith('data:image/webp')) return webp;
+        // fallback
+        return canvas.toDataURL('image/jpeg', quality);
+    }
+
+    function fileToCompressedDataURL(file, maxSide = 1280, targetBytes = 120000) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => {
@@ -311,12 +382,19 @@
                     }
                     const canvas = document.createElement('canvas');
                     canvas.width = width; canvas.height = height;
-                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-                    let q = quality;
-                    let out = canvas.toDataURL('image/jpeg', q);
-                    while (out.length > 380000 && q > 0.35) {
+                    const ctx = canvas.getContext('2d');
+                    // خلفية بيضاء لتفادي الشفافية السوداء عند تحويل PNG الشفاف
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    let q = 0.82;
+                    let out = canvasToBestFormat(canvas, q);
+
+                    // ضغط متدرّج حتى الوصول للحجم الهدف
+                    while (out.length > targetBytes && q > 0.30) {
                         q -= 0.08;
-                        out = canvas.toDataURL('image/jpeg', q);
+                        out = canvasToBestFormat(canvas, q);
                     }
                     resolve(out);
                 };
@@ -328,24 +406,46 @@
         });
     }
 
+    /* ===== معاينة المرفقات ===== */
+
     function renderPreview() {
         const area = $('previewArea');
-        area.innerHTML = pendingImages.map((src, i) =>
+        let html = '';
+
+        // صور
+        html += pendingImages.map((src, i) =>
             `<div class="preview-thumb">
                 <img src="${src}" alt="صورة ${i+1}">
-                <button type="button" class="rm" data-idx="${i}" title="حذف">✕</button>
+                <button type="button" class="rm" data-kind="img" data-idx="${i}" title="حذف">✕</button>
             </div>`
         ).join('');
-        $('imgCount').innerText = pendingImages.length
-            ? `${pendingImages.length} صورة جاهزة للحفظ`
-            : 'لا صور مرفقة';
+
+        // ملفات (نعرضها كبطاقات صغيرة)
+        html += pendingFiles.map((f, i) =>
+            `<div class="preview-thumb" style="display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;text-align:center;padding:4px;">
+                <div style="font-size:22px;">${fileIcon(f.type, f.name)}</div>
+                <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:72px;direction:ltr;" title="${f.name}">${f.name}</div>
+                <button type="button" class="rm" data-kind="file" data-idx="${i}" title="حذف">✕</button>
+            </div>`
+        ).join('');
+
+        area.innerHTML = html;
+
+        const total = pendingImages.length + pendingFiles.length;
+        $('imgCount').innerText = total ? `${total} مرفق جاهز للحفظ` : 'لا مرفقات';
+
         area.querySelectorAll('.rm').forEach(btn => {
             btn.onclick = () => {
-                pendingImages.splice(Number(btn.dataset.idx), 1);
+                const kind = btn.dataset.kind;
+                const idx = Number(btn.dataset.idx);
+                if (kind === 'img') pendingImages.splice(idx, 1);
+                else pendingFiles.splice(idx, 1);
                 renderPreview();
             };
         });
     }
+
+    /* ===== إضافة الصور ===== */
 
     async function addImageFiles(files) {
         for (const file of files) {
@@ -366,6 +466,47 @@
         e.target.value = '';
     };
 
+    /* ===== إضافة الملفات (PDF وغيرها) ===== */
+
+    const MAX_FILE_BYTES = 350 * 1024; // ~350KB لكل ملف Base64
+
+    function fileToDataURL(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('فشل قراءة الملف'));
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async function addAttachmentFiles(files) {
+        for (const file of files) {
+            try {
+                if (file.size > MAX_FILE_BYTES) {
+                    alert(`الملف "${file.name}" أكبر من ${Math.round(MAX_FILE_BYTES/1024)}KB ولا يمكن حفظه داخل Firestore. جرّب ملفاً أصغر أو ارفعه على خدمة خارجية.`);
+                    continue;
+                }
+                const dataUrl = await fileToDataURL(file);
+                pendingFiles.push({
+                    name: file.name,
+                    type: file.type || 'application/octet-stream',
+                    data: dataUrl
+                });
+            } catch (e) {
+                console.warn('تخطّي ملف:', e.message);
+            }
+        }
+        renderPreview();
+    }
+
+    $('addFileBtn').onclick = () => $('fileInput').click();
+    $('fileInput').onchange = async (e) => {
+        await addAttachmentFiles(e.target.files);
+        e.target.value = '';
+    };
+
+    /* ===== لصق الصور ===== */
+
     document.addEventListener('paste', async (e) => {
         const items = e.clipboardData ? e.clipboardData.items : null;
         if (!items) return;
@@ -382,18 +523,83 @@
         }
     });
 
-    window.viewImage = (noteId, idx) => {
+    /* ===== فتح الملفات ===== */
+
+    window.openFile = (noteId, idx) => {
         const n = notes.find(x => x.id === noteId);
-        if (!n || !n.images || !n.images[idx]) return;
-        const w = window.open('', '_blank');
-        if (w) {
-            w.document.write(
-                `<title>عرض الصورة</title>
-                 <body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh">
-                 <img src="${n.images[idx]}" style="max-width:100%;max-height:100vh"></body>`
-            );
+        if (!n || !n.files || !n.files[idx]) return;
+        const fl = n.files[idx];
+        // تحويل Base64 إلى Blob وفتحه
+        try {
+            const parts = fl.data.split(',');
+            const mime = parts[0].match(/:(.*?);/)[1];
+            const bstr = atob(parts[1]);
+            let len = bstr.length;
+            const u8 = new Uint8Array(len);
+            while (len--) u8[len] = bstr.charCodeAt(len);
+            const blob = new Blob([u8], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const w = window.open(url, '_blank');
+            if (!w) {
+                // إذا مُنع فتح النافذة، حمّل الملف
+                const a = document.createElement('a');
+                a.href = url; a.download = fl.name; a.click();
+            }
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+        } catch (e) {
+            alert('تعذر فتح الملف: ' + e.message);
         }
     };
+
+    /* ===== Lightbox ===== */
+
+    let lbNoteId = null, lbIndex = 0;
+
+    function updateLightbox() {
+        const n = notes.find(x => x.id === lbNoteId);
+        if (!n || !n.images) return;
+        const total = n.images.length;
+        if (total === 0) { closeLightbox(); return; }
+        if (lbIndex < 0) lbIndex = total - 1;
+        if (lbIndex >= total) lbIndex = 0;
+        $('lbImg').src = n.images[lbIndex];
+        $('lbCounter').innerText = `${lbIndex + 1} / ${total}`;
+        // إظهار/إخفاء أزرار التنقل
+        $('lbPrev').style.display = total > 1 ? 'block' : 'none';
+        $('lbNext').style.display = total > 1 ? 'block' : 'none';
+        $('lbCounter').style.display = total > 1 ? 'block' : 'none';
+    }
+
+    window.openLightbox = (noteId, idx) => {
+        lbNoteId = noteId; lbIndex = idx;
+        updateLightbox();
+        $('lightbox').classList.add('open');
+    };
+
+    function closeLightbox() {
+        $('lightbox').classList.remove('open');
+        $('lbImg').src = '';
+        lbNoteId = null;
+    }
+
+    window.closeLightbox = closeLightbox;
+
+    $('lbClose').onclick = closeLightbox;
+    $('lbPrev').onclick = () => { lbIndex--; updateLightbox(); };
+    $('lbNext').onclick = () => { lbIndex++; updateLightbox(); };
+
+    // النقر خارج الصورة يغلق
+    $('lightbox').addEventListener('click', (e) => {
+        if (e.target.id === 'lightbox') closeLightbox();
+    });
+
+    // لوحة المفاتيح
+    document.addEventListener('keydown', (e) => {
+        if (!$('lightbox').classList.contains('open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') { lbIndex++; updateLightbox(); }
+        if (e.key === 'ArrowRight') { lbIndex--; updateLightbox(); }
+    });
 
     renderPreview();
     load();
