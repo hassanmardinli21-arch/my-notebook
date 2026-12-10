@@ -5,55 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>دفتر الملاحظات السحابي</title>
 <style>
-    :root { --bg: #f4e4bc; --card: #faf0d7; --border: #c9a961; --text: #3e2c1c; --primary: #8b5a2b; }
+    :root {
+        --bg: #f4e4bc; --card: #faf0d7; --border: #c9a961; --text: #3e2c1c; --primary: #8b5a2b;
+        --page-bg: #3b2a1a; --container-border: #a8845a; --shadow: rgba(0,0,0,.7);
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     
-    body { font-family: 'Georgia', 'Amiri', serif; background: #3b2a1a; color: var(--text); padding: 20px; padding-bottom: 100px; }
-    .container { max-width: 800px; margin: 0 auto; background: var(--bg); padding: 30px; border-radius: 8px; border: 2px solid #a8845a; box-shadow: 0 10px 30px rgba(0,0,0,.7); }
-    h2 { text-align: center; margin-bottom: 20px; border-bottom: 2px double var(--border); padding-bottom: 15px; }
-    textarea { width: 100%; height: 120px; padding: 15px; border: 2px solid var(--border); border-radius: 6px; font-family: inherit; background: var(--card); resize: vertical; }
+    body { font-family: 'Georgia', 'Amiri', serif; background: var(--page-bg); color: var(--text); padding: 20px; padding-bottom: 100px; transition: background .3s; }
+    .container { max-width: 800px; margin: 0 auto; background: var(--bg); padding: 30px; border-radius: 8px; border: 2px solid var(--container-border); box-shadow: 0 10px 30px var(--shadow); transition: background .3s, border-color .3s; }
+    h2 { text-align: center; margin-bottom: 20px; border-bottom: 2px double var(--border); padding-bottom: 15px; color: var(--text); }
+    textarea { width: 100%; height: 120px; padding: 15px; border: 2px solid var(--border); border-radius: 6px; font-family: inherit; background: var(--card); resize: vertical; color: var(--text); }
     #saveBtn { background: var(--primary); color: white; width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
     .backup-box { display: flex; gap: 10px; margin-top: 15px; }
-    .backup-btn { flex: 1; padding: 10px; border-radius: 6px; border: 2px solid var(--border); background: var(--card); cursor: pointer; font-weight: bold; }
-    .toggle-index-btn { width: 100%; margin-top: 15px; padding: 10px; background: #3e2c1c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .backup-btn { flex: 1; padding: 10px; border-radius: 6px; border: 2px solid var(--border); background: var(--card); cursor: pointer; font-weight: bold; color: var(--text); }
+    .toggle-index-btn { width: 100%; margin-top: 15px; padding: 10px; background: var(--text); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
     .notes-list { display: none; margin-top: 15px; border-top: 2px solid var(--border); padding-top: 15px; }
     .notes-list.visible { display: block; }
-    .search-box input { width: 100%; padding: 12px; margin-bottom: 15px; border: 2px solid var(--border); border-radius: 6px; font-family: inherit; background: white; }
+    .search-box input { width: 100%; padding: 12px; margin-bottom: 15px; border: 2px solid var(--border); border-radius: 6px; font-family: inherit; background: var(--card); color: var(--text); }
     
     #tocContainer {
-        background: #fffaf0; border: 2px solid var(--primary); border-radius: 6px; 
+        background: var(--card); border: 2px solid var(--primary); border-radius: 6px; 
         padding: 10px; margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 8px; 
         max-height: 120px; overflow-y: scroll; box-shadow: inset 0 0 5px rgba(0,0,0,0.2);
     }
-    .toc-item { background: #e8dcc0; color: var(--primary); padding: 5px 10px; border-radius: 4px; font-size: 13px; cursor: pointer; text-decoration: none; border: 1px solid #c9a961; font-weight: bold; }
+    .toc-item { background: var(--bg); color: var(--primary); padding: 5px 10px; border-radius: 4px; font-size: 13px; cursor: pointer; text-decoration: none; border: 1px solid var(--border); font-weight: bold; }
     .toc-item:hover { background: var(--primary); color: white; }
 
     .note-card { background: var(--card); padding: 15px; margin-bottom: 15px; border-radius: 6px; border: 1px solid var(--border); scroll-margin-top: 20px; }
-    .note-card.pinned { border: 2px solid #d4af37; background: #fffdf5; }
+    .note-card.pinned { border: 2px solid #d4af37; }
     .note-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px dashed var(--border); padding-bottom: 8px; }
     .note-title-input { font-size: 15px; font-weight: bold; color: var(--primary); border: none; background: transparent; width: 70%; outline: none; border-bottom: 1px solid transparent; }
     .note-title-input:focus { border-bottom: 1px solid var(--primary); }
     
     .gold-number { 
         font-size: 18px; font-weight: bold; color: #ffffff !important; background: #d4af37 !important; 
-        padding: 2px 12px; border-radius: 50%; border: 2px solid #8b5a2b !important; 
+        padding: 2px 12px; border-radius: 50%; border: 2px solid var(--primary) !important; 
         box-shadow: 0 3px 6px rgba(0,0,0,0.3) !important; text-shadow: 1px 1px 3px rgba(0,0,0,0.6) !important; 
     }
 
-    .note-text { margin-bottom: 12px; white-space: pre-wrap; line-height: 1.6; word-break: break-all; }
+    .note-text { margin-bottom: 12px; white-space: pre-wrap; line-height: 1.6; word-break: break-all; color: var(--text); }
     .btn-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(75px, 1fr)); gap: 5px; }
-    .action-btn { padding: 8px; font-size: 12px; border-radius: 4px; border: 1px solid var(--border); background: white; cursor: pointer; font-weight: bold; }
-    .action-btn:hover { background: #eee; }
+    .action-btn { padding: 8px; font-size: 12px; border-radius: 4px; border: 1px solid var(--border); background: var(--card); cursor: pointer; font-weight: bold; color: var(--text); }
+    .action-btn:hover { opacity: .8; }
     .copy-btn { background: #e0f2f1; color: #00695c; border-color: #00695c; }
     .copy-btn:hover { background: #b2dfdb; }
     .delete-btn { color: red; background: #fce4e4; }
-    .floating { position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; background: #2a1e12; padding: 10px; border-radius: 30px; z-index: 999; border: 1px solid #c9a961; }
-    .floating button { width: 40px; height: 40px; border-radius: 50%; border: none; font-size: 18px; cursor: pointer; background: #f4e4bc; }
+    .floating { position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; background: var(--text); padding: 10px; border-radius: 30px; z-index: 999; border: 1px solid var(--border); }
+    .floating button { width: 40px; height: 40px; border-radius: 50%; border: none; font-size: 18px; cursor: pointer; background: var(--bg); }
 
     /* أنماط الصور */
     .img-toolbar { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
-    .img-btn { padding: 8px 14px; border-radius: 6px; border: 2px solid var(--border); background: var(--card); cursor: pointer; font-weight: bold; font-family: inherit; }
-    .img-btn:hover { background: #eee; }
+    .img-btn { padding: 8px 14px; border-radius: 6px; border: 2px solid var(--border); background: var(--card); cursor: pointer; font-weight: bold; font-family: inherit; color: var(--text); }
+    .img-btn:hover { opacity: .85; }
     .img-count { font-size: 13px; color: var(--primary); font-weight: bold; }
     .preview-area { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .preview-thumb { position: relative; width: 80px; height: 80px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: #fff; }
@@ -64,12 +67,11 @@
 
     /* الملفات المرفقة */
     .files-box { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-    .file-item { display: flex; align-items: center; gap: 8px; background: #fffaf0; border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+    .file-item { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
     .file-item .ficon { font-size: 18px; }
     .file-item .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: left; }
     .file-item .fopen { background: var(--primary); color: #fff; border: none; border-radius: 4px; padding: 4px 10px; cursor: pointer; font-weight: bold; }
     .file-item .fopen:hover { opacity: .85; }
-    .file-item .frm { background: #fce4e4; color: #b00; border: 1px solid #e0a0a0; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
 
     /* Lightbox */
     #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; align-items: center; justify-content: center; z-index: 5000; }
@@ -81,9 +83,76 @@
     #lightbox .lb-next { right: 15px; }
     #lightbox .lb-prev:hover, #lightbox .lb-next:hover, #lightbox .lb-close:hover { background: rgba(255,255,255,.3); }
     #lightbox .lb-counter { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(0,0,0,.5); padding: 6px 14px; border-radius: 20px; font-size: 14px; }
+
+    /* ===== لوحة الثيمات ===== */
+    .theme-toggle-btn {
+        position: fixed; top: 15px; left: 15px; z-index: 4000;
+        width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--border);
+        background: var(--primary); color: #fff; font-size: 22px; cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0,0,0,.4);
+    }
+    .theme-toggle-btn:hover { transform: scale(1.05); }
+
+    #themePanel {
+        position: fixed; top: 0; left: -340px; width: 320px; height: 100vh;
+        background: var(--bg); border-right: 2px solid var(--border);
+        z-index: 4100; transition: left .3s ease; overflow-y: auto;
+        padding: 20px; box-shadow: 4px 0 20px rgba(0,0,0,.4); color: var(--text);
+    }
+    #themePanel.open { left: 0; }
+    #themePanel h3 { text-align: center; margin-bottom: 15px; color: var(--primary); border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+    #themePanel .theme-close {
+        position: absolute; top: 10px; right: 10px; width: 32px; height: 32px;
+        border-radius: 50%; border: 1px solid var(--border); background: var(--card);
+        cursor: pointer; font-size: 16px; color: var(--text);
+    }
+    .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+    .theme-swatch {
+        height: 60px; border-radius: 8px; cursor: pointer; border: 2px solid transparent;
+        display: flex; align-items: flex-end; justify-content: center; padding: 4px;
+        font-size: 10px; font-weight: bold; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6);
+        transition: transform .15s;
+    }
+    .theme-swatch:hover { transform: scale(1.05); }
+    .theme-swatch.active { border-color: #ffd700; box-shadow: 0 0 10px #ffd700; }
+
+    .custom-colors { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .color-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .color-row label { font-size: 13px; font-weight: bold; }
+    .color-row input[type="color"] { width: 50px; height: 34px; border: 2px solid var(--border); border-radius: 6px; cursor: pointer; background: transparent; }
+    .reset-btn { width: 100%; margin-top: 15px; padding: 10px; border-radius: 6px; border: 2px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-weight: bold; }
+    .reset-btn:hover { background: var(--primary); color: #fff; }
+
+    #themeOverlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 4050; display: none; }
+    #themeOverlay.open { display: block; }
 </style>
 </head>
 <body>
+
+<!-- زر الثيمات -->
+<button class="theme-toggle-btn" id="themeToggleBtn" title="تغيير الألوان">🎨</button>
+
+<!-- لوحة الثيمات -->
+<div id="themeOverlay"></div>
+<div id="themePanel">
+    <button class="theme-close" id="themeClose">✕</button>
+    <h3>🎨 ألوان التطبيق</h3>
+
+    <div style="font-size:13px;font-weight:bold;margin-bottom:8px;">ثيمات جاهزة:</div>
+    <div class="theme-grid" id="themeGrid"></div>
+
+    <div style="font-size:13px;font-weight:bold;margin-bottom:8px;">تخصيص يدوي:</div>
+    <div class="custom-colors">
+        <div class="color-row"><label>الخلفية الرئيسية</label><input type="color" id="cBg" data-var="bg"></div>
+        <div class="color-row"><label>لون البطاقات</label><input type="color" id="cCard" data-var="card"></div>
+        <div class="color-row"><label>الحدود</label><input type="color" id="cBorder" data-var="border"></div>
+        <div class="color-row"><label>لون النص</label><input type="color" id="cText" data-var="text"></div>
+        <div class="color-row"><label>اللون الأساسي</label><input type="color" id="cPrimary" data-var="primary"></div>
+        <div class="color-row"><label>خلفية الصفحة</label><input type="color" id="cPageBg" data-var="pageBg"></div>
+    </div>
+
+    <button class="reset-btn" id="resetTheme">↩️ استعادة الثيم الافتراضي</button>
+</div>
 
 <div class="container">
     <h2>دفتر الملاحظات ☁️</h2>
@@ -139,8 +208,8 @@
     const cfg = { apiKey: "AIzaSyBrXDy3FuN6YJlIYTWCD_TsfMvkmiWZiLo", authDomain: "hassanmedication.firebaseapp.com", projectId: "hassanmedication", storageBucket: "hassanmedication.firebasestorage.app", messagingSenderId: "1023452446639", appId: "1:1023452446639:web:dedf54f7ff5c4c93d9795a" };
     const db = getFirestore(initializeApp(cfg));
     let notes = [], search = '', editId = null;
-    let pendingImages = [];   // صور بانتظار الحفظ (Base64)
-    let pendingFiles = [];    // ملفات بانتظار الحفظ (كائنات {name,type,data})
+    let pendingImages = [];
+    let pendingFiles = [];
 
     const $ = id => document.getElementById(id);
 
@@ -361,10 +430,8 @@
     /* ===== ضغط الصور وتحويل WebP ===== */
 
     function canvasToBestFormat(canvas, quality) {
-        // جرّب WebP أولاً
         const webp = canvas.toDataURL('image/webp', quality);
         if (webp && webp.startsWith('data:image/webp')) return webp;
-        // fallback
         return canvas.toDataURL('image/jpeg', quality);
     }
 
@@ -383,7 +450,6 @@
                     const canvas = document.createElement('canvas');
                     canvas.width = width; canvas.height = height;
                     const ctx = canvas.getContext('2d');
-                    // خلفية بيضاء لتفادي الشفافية السوداء عند تحويل PNG الشفاف
                     ctx.fillStyle = '#fff';
                     ctx.fillRect(0, 0, width, height);
                     ctx.drawImage(img, 0, 0, width, height);
@@ -391,7 +457,6 @@
                     let q = 0.82;
                     let out = canvasToBestFormat(canvas, q);
 
-                    // ضغط متدرّج حتى الوصول للحجم الهدف
                     while (out.length > targetBytes && q > 0.30) {
                         q -= 0.08;
                         out = canvasToBestFormat(canvas, q);
@@ -412,7 +477,6 @@
         const area = $('previewArea');
         let html = '';
 
-        // صور
         html += pendingImages.map((src, i) =>
             `<div class="preview-thumb">
                 <img src="${src}" alt="صورة ${i+1}">
@@ -420,7 +484,6 @@
             </div>`
         ).join('');
 
-        // ملفات (نعرضها كبطاقات صغيرة)
         html += pendingFiles.map((f, i) =>
             `<div class="preview-thumb" style="display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;text-align:center;padding:4px;">
                 <div style="font-size:22px;">${fileIcon(f.type, f.name)}</div>
@@ -466,9 +529,9 @@
         e.target.value = '';
     };
 
-    /* ===== إضافة الملفات (PDF وغيرها) ===== */
+    /* ===== إضافة الملفات ===== */
 
-    const MAX_FILE_BYTES = 350 * 1024; // ~350KB لكل ملف Base64
+    const MAX_FILE_BYTES = 350 * 1024;
 
     function fileToDataURL(file) {
         return new Promise((resolve, reject) => {
@@ -483,7 +546,7 @@
         for (const file of files) {
             try {
                 if (file.size > MAX_FILE_BYTES) {
-                    alert(`الملف "${file.name}" أكبر من ${Math.round(MAX_FILE_BYTES/1024)}KB ولا يمكن حفظه داخل Firestore. جرّب ملفاً أصغر أو ارفعه على خدمة خارجية.`);
+                    alert(`الملف "${file.name}" أكبر من ${Math.round(MAX_FILE_BYTES/1024)}KB ولا يمكن حفظه داخل Firestore. جرّب ملفاً أصغر.`);
                     continue;
                 }
                 const dataUrl = await fileToDataURL(file);
@@ -529,7 +592,6 @@
         const n = notes.find(x => x.id === noteId);
         if (!n || !n.files || !n.files[idx]) return;
         const fl = n.files[idx];
-        // تحويل Base64 إلى Blob وفتحه
         try {
             const parts = fl.data.split(',');
             const mime = parts[0].match(/:(.*?);/)[1];
@@ -541,7 +603,6 @@
             const url = URL.createObjectURL(blob);
             const w = window.open(url, '_blank');
             if (!w) {
-                // إذا مُنع فتح النافذة، حمّل الملف
                 const a = document.createElement('a');
                 a.href = url; a.download = fl.name; a.click();
             }
@@ -564,7 +625,6 @@
         if (lbIndex >= total) lbIndex = 0;
         $('lbImg').src = n.images[lbIndex];
         $('lbCounter').innerText = `${lbIndex + 1} / ${total}`;
-        // إظهار/إخفاء أزرار التنقل
         $('lbPrev').style.display = total > 1 ? 'block' : 'none';
         $('lbNext').style.display = total > 1 ? 'block' : 'none';
         $('lbCounter').style.display = total > 1 ? 'block' : 'none';
@@ -588,18 +648,123 @@
     $('lbPrev').onclick = () => { lbIndex--; updateLightbox(); };
     $('lbNext').onclick = () => { lbIndex++; updateLightbox(); };
 
-    // النقر خارج الصورة يغلق
     $('lightbox').addEventListener('click', (e) => {
         if (e.target.id === 'lightbox') closeLightbox();
     });
 
-    // لوحة المفاتيح
     document.addEventListener('keydown', (e) => {
         if (!$('lightbox').classList.contains('open')) return;
         if (e.key === 'Escape') closeLightbox();
         if (e.key === 'ArrowLeft') { lbIndex++; updateLightbox(); }
         if (e.key === 'ArrowRight') { lbIndex--; updateLightbox(); }
     });
+
+    /* ===== نظام الثيمات ===== */
+
+    const THEMES = {
+        'كلاسيكي':    { bg:'#f4e4bc', card:'#faf0d7', border:'#c9a961', text:'#3e2c1c', primary:'#8b5a2b', pageBg:'#3b2a1a' },
+        'داكن':       { bg:'#2b2b2b', card:'#3a3a3a', border:'#555',    text:'#e8e8e8', primary:'#8b6f47', pageBg:'#121212' },
+        'بحري':       { bg:'#e0f2f7', card:'#f0f8fc', border:'#5a9bb0', text:'#0d3b4a', primary:'#1f6f8b', pageBg:'#0d2834' },
+        'زمردي':      { bg:'#e6f4ea', card:'#f0faf3', border:'#4a9b6a', text:'#1a3d2a', primary:'#2d6a4f', pageBg:'#122a1e' },
+        'بنفسجي':     { bg:'#ede7f6', card:'#f5f0fc', border:'#9575cd', text:'#3a2358', primary:'#6a4ba8', pageBg:'#22143a' },
+        'وردي':       { bg:'#fce4ec', card:'#fef0f5', border:'#e08aa0', text:'#4a1d2a', primary:'#b04a6a', pageBg:'#3a1220' },
+        'غروب':       { bg:'#ffe8d6', card:'#fff5ec', border:'#e0a060', text:'#4a2a1a', primary:'#c06030', pageBg:'#2a1508' },
+        'فحمي':       { bg:'#ececec', card:'#f5f5f5', border:'#888',    text:'#222',    primary:'#444',    pageBg:'#111' },
+        'ذهبي ملكي':  { bg:'#2a2418', card:'#3a3020', border:'#d4af37', text:'#f0e6c8', primary:'#d4af37', pageBg:'#0e0c06' }
+    };
+
+    const DEFAULT_THEME = { ...THEMES['كلاسيكي'] };
+
+    function applyTheme(t) {
+        const r = document.documentElement.style;
+        r.setProperty('--bg', t.bg);
+        r.setProperty('--card', t.card);
+        r.setProperty('--border', t.border);
+        r.setProperty('--text', t.text);
+        r.setProperty('--primary', t.primary);
+        r.setProperty('--page-bg', t.pageBg);
+        r.setProperty('--container-border', t.border);
+
+        // تحديث حقول الإدخال
+        $('cBg').value = t.bg;
+        $('cCard').value = t.card;
+        $('cBorder').value = t.border;
+        $('cText').value = t.text;
+        $('cPrimary').value = t.primary;
+        $('cPageBg').value = t.pageBg;
+
+        // تحديث التحديد في الشبكة
+        document.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
+        for (const [name, val] of Object.entries(THEMES)) {
+            if (val.bg === t.bg && val.primary === t.primary) {
+                document.querySelector(`.theme-swatch[data-name="${name}"]`)?.classList.add('active');
+                break;
+            }
+        }
+
+        localStorage.setItem('appTheme', JSON.stringify(t));
+    }
+
+    function buildThemeGrid() {
+        const grid = $('themeGrid');
+        grid.innerHTML = '';
+        for (const [name, t] of Object.entries(THEMES)) {
+            const sw = document.createElement('div');
+            sw.className = 'theme-swatch';
+            sw.dataset.name = name;
+            sw.style.background = `linear-gradient(135deg, ${t.bg} 0%, ${t.bg} 50%, ${t.primary} 50%, ${t.primary} 100%)`;
+            sw.style.color = '#fff';
+            sw.style.borderColor = t.border;
+            sw.textContent = name;
+            sw.onclick = () => applyTheme(t);
+            grid.appendChild(sw);
+        }
+    }
+
+    // فتح/إغلاق اللوحة
+    $('themeToggleBtn').onclick = () => {
+        $('themePanel').classList.add('open');
+        $('themeOverlay').classList.add('open');
+    };
+    function closeThemePanel() {
+        $('themePanel').classList.remove('open');
+        $('themeOverlay').classList.remove('open');
+    }
+    $('themeClose').onclick = closeThemePanel;
+    $('themeOverlay').onclick = closeThemePanel;
+
+    // التخصيص اليدوي
+    document.querySelectorAll('.color-row input[type="color"]').forEach(inp => {
+        inp.addEventListener('input', () => {
+            const map = { bg:'--bg', card:'--card', border:'--border', text:'--text', primary:'--primary', pageBg:'--page-bg' };
+            document.documentElement.style.setProperty(map[inp.dataset.var], inp.value);
+            // حفظ التخصيص
+            const current = { ...DEFAULT_THEME };
+            document.querySelectorAll('.color-row input[type="color"]').forEach(ci => {
+                current[ci.dataset.var] = ci.value;
+            });
+            localStorage.setItem('appTheme', JSON.stringify(current));
+            // إزالة التحديد من الثيمات الجاهزة
+            document.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
+        });
+    });
+
+    $('resetTheme').onclick = () => {
+        applyTheme(DEFAULT_THEME);
+        buildThemeGrid();
+    };
+
+    // تحميل الثيم المحفوظ أو الافتراضي
+    function loadSavedTheme() {
+        try {
+            const saved = JSON.parse(localStorage.getItem('appTheme'));
+            if (saved && saved.bg) return saved;
+        } catch (e) {}
+        return DEFAULT_THEME;
+    }
+
+    buildThemeGrid();
+    applyTheme(loadSavedTheme());
 
     renderPreview();
     load();
