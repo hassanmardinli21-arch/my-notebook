@@ -324,6 +324,20 @@
             const textEmpty = !n.text;
             const linkEmpty = !n.link;
 
+            // إظهار صندوق الوصف فقط إذا كان فيه محتوى، أو إذا كان الرابط فارغاً
+            const textSectionHtml = (n.text || !n.link) ? `
+                <div class="note-section">
+                    <div class="note-section-label">📝 الوصف / النص:</div>
+                    <div class="note-part ${textEmpty ? 'empty' : ''}">${textEmpty ? '(لا يوجد وصف)' : n.text}</div>
+                </div>` : '';
+
+            // إخفاء صندوق الرابط تماماً إذا كان فارغاً في الملاحظات القديمة
+            const linkSectionHtml = n.link ? `
+                <div class="note-section">
+                    <div class="note-section-label">🔗 الرابط / الملاحظة الإضافية:</div>
+                    <div class="note-part">${n.link}</div>
+                </div>` : '';
+
             notesHtml += `
             <div class="note-card ${n.isPinned ? 'pinned' : ''}" id="note_${n.id}">
                 <div class="note-header">
@@ -331,15 +345,8 @@
                     <span class="gold-number">${num}</span>
                 </div>
 
-                <div class="note-section">
-                    <div class="note-section-label">📝 الوصف / النص:</div>
-                    <div class="note-part ${textEmpty ? 'empty' : ''}">${textEmpty ? '(لا يوجد وصف)' : n.text}</div>
-                </div>
-
-                <div class="note-section">
-                    <div class="note-section-label">🔗 الرابط / الملاحظة الإضافية:</div>
-                    <div class="note-part ${linkEmpty ? 'empty' : ''}">${linkEmpty ? '(لا يوجد رابط)' : n.link}</div>
-                </div>
+                ${textSectionHtml}
+                ${linkSectionHtml}
 
                 ${imgsHtml}
                 ${filesHtml}
@@ -378,10 +385,18 @@
         if (n) copyToClipboard(n.text, 'نص الملاحظة');
     };
 
-    // نسخ جزء الرابط / الملاحظة الإضافية فقط
+    // نسخ جزء الرابط / الملاحظة الإضافية فقط (مع ذكاء للملاحظات القديمة)
     window.copyLink = (id) => {
         const n = notes.find(x => x.id === id);
-        if (n) copyToClipboard(n.link, 'الرابط / الملاحظة الإضافية');
+        if (!n) return;
+        if (n.link) {
+            copyToClipboard(n.link, 'الرابط / الملاحظة الإضافية');
+        } else if (n.text) {
+            // إذا كانت الملاحظة قديمة ولا تحتوي رابطاً، انسخ النص تلقائياً بدلاً من إظهار خطأ
+            copyToClipboard(n.text, 'نص الملاحظة (لا يوجد رابط منفصل)');
+        } else {
+            alert('⚠️ لا يوجد محتوى للنسخ');
+        }
     };
 
     // نسخ الاثنين معاً (دون أي تغيير في المحتوى)
