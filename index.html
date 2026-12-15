@@ -241,16 +241,57 @@
     window.scrollLast = () => { const a = document.querySelectorAll('.note-card'); if(a.length) a[a.length-1].scrollIntoView({behavior:'smooth', block:'center'}); };
     window.scrollToNote = (id) => { const el = document.getElementById('note_' + id); if(el) el.scrollIntoView({behavior:'smooth', block:'center'}); };
 
+    /* ===== دالة ذكية لفصل الرابط عن الوصف في الملاحظات القديمة ===== */
+    function splitLegacyText(rawText) {
+        const text = (rawText || '').trim();
+        if (!text) return { text: '', link: '' };
+
+        // إذا كان النص كله رابطاً (يبدأ بـ http/https/www أو رابط طويل بلا مسافات)
+        const urlPattern = /^(https?:\/\/|www\.)\S+$/i;
+        if (urlPattern.test(text)) {
+            return { text: '', link: text };
+        }
+
+        // إذا كان النص يحتوي سطراً كاملاً هو رابط
+        const lines = text.split(/\r?\n/);
+        const urlLines = [];
+        const otherLines = [];
+        for (const line of lines) {
+            const trimmed = line.trim();
+            if (/^(https?:\/\/|www\.)\S+$/i.test(trimmed)) {
+                urlLines.push(trimmed);
+            } else {
+                otherLines.push(line);
+            }
+        }
+        if (urlLines.length > 0 && otherLines.join('').trim().length > 0) {
+            return { text: otherLines.join('\n').trim(), link: urlLines.join('\n') };
+        }
+        return { text: text, link: '' };
+    }
+
     async function load() {
         try {
             const s = await getDocs(collection(db, "notes"));
             notes = [];
             s.forEach(d => {
                 const data = d.data();
+                let rawText = data.text || '';
+                let rawLink = data.link || '';
+
+                // معالجة الملاحظات القديمة: إذا لم يوجد رابط منفصل، حاول استخراجه من الوصف
+                if (!rawLink && rawText) {
+                    const split = splitLegacyText(rawText);
+                    if (split.link) {
+                        rawText = split.text;
+                        rawLink = split.link;
+                    }
+                }
+
                 notes.push({
                     id: d.id,
-                    text: data.text || '',
-                    link: data.link || '',            // الجزء الثاني: الرابط / الملاحظة الإضافية
+                    text: rawText,
+                    link: rawLink,
                     title: data.title || '',
                     timestamp: data.timestamp || 0,
                     isPinned: data.isPinned === true,
@@ -331,7 +372,7 @@
                     <div class="note-part ${textEmpty ? 'empty' : ''}">${textEmpty ? '(لا يوجد وصف)' : n.text}</div>
                 </div>` : '';
 
-            // إخفاء صندوق الرابط تماماً إذا كان فارغاً في الملاحظات القديمة
+            // إخفاء صندوق الرابط تماماً إذا كان فارغاً
             const linkSectionHtml = n.link ? `
                 <div class="note-section">
                     <div class="note-section-label">🔗 الرابط / الملاحظة الإضافية:</div>
@@ -379,27 +420,23 @@
         });
     }
 
-    // نسخ جزء الوصف فقط
     window.copyText = (id) => {
         const n = notes.find(x => x.id === id);
         if (n) copyToClipboard(n.text, 'نص الملاحظة');
     };
 
-    // نسخ جزء الرابط / الملاحظة الإضافية فقط (مع ذكاء للملاحظات القديمة)
     window.copyLink = (id) => {
         const n = notes.find(x => x.id === id);
         if (!n) return;
         if (n.link) {
             copyToClipboard(n.link, 'الرابط / الملاحظة الإضافية');
         } else if (n.text) {
-            // إذا كانت الملاحظة قديمة ولا تحتوي رابطاً، انسخ النص تلقائياً بدلاً من إظهار خطأ
             copyToClipboard(n.text, 'نص الملاحظة (لا يوجد رابط منفصل)');
         } else {
             alert('⚠️ لا يوجد محتوى للنسخ');
         }
     };
 
-    // نسخ الاثنين معاً (دون أي تغيير في المحتوى)
     window.copyBoth = (id) => {
         const n = notes.find(x => x.id === id);
         if (!n) return;
