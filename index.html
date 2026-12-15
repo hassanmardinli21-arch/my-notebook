@@ -246,28 +246,22 @@
         const text = (rawText || '').trim();
         if (!text) return { text: '', link: '' };
 
-        // إذا كان النص كله رابطاً (يبدأ بـ http/https/www أو رابط طويل بلا مسافات)
-        const urlPattern = /^(https?:\/\/|www\.)\S+$/i;
-        if (urlPattern.test(text)) {
-            return { text: '', link: text };
+        // Regex يطابق أي رابط يبدأ بـ http/https/www أو نطاق مع مسار
+        const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|[a-zA-Z0-9-]+\.[a-zA-Z]{2,}\/[^\s]+)/gi;
+
+        const matches = text.match(urlRegex);
+        if (!matches || matches.length === 0) {
+            return { text: text, link: '' };
         }
 
-        // إذا كان النص يحتوي سطراً كاملاً هو رابط
-        const lines = text.split(/\r?\n/);
-        const urlLines = [];
-        const otherLines = [];
-        for (const line of lines) {
-            const trimmed = line.trim();
-            if (/^(https?:\/\/|www\.)\S+$/i.test(trimmed)) {
-                urlLines.push(trimmed);
-            } else {
-                otherLines.push(line);
-            }
+        // إذا كان النص كله عبارة عن رابط واحد فقط
+        const cleaned = text.replace(urlRegex, '').replace(/الرابط\s*:?\s*/gi, '').trim();
+        if (!cleaned) {
+            return { text: '', link: matches.join('\n') };
         }
-        if (urlLines.length > 0 && otherLines.join('').trim().length > 0) {
-            return { text: otherLines.join('\n').trim(), link: urlLines.join('\n') };
-        }
-        return { text: text, link: '' };
+
+        // إذا كان هناك نص + روابط: نفصل النص عن الروابط
+        return { text: cleaned, link: matches.join('\n') };
     }
 
     async function load() {
